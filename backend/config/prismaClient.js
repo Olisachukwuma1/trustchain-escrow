@@ -41,6 +41,26 @@ const READ_OPS = new Set([
   'groupBy',
 ]);
 
+const GOVERNANCE_MODELS = new Set([
+  'user',
+  'tenant',
+  'mfaMethod',
+  'mfaAttempt',
+  'mfaLockout',
+  'refreshToken',
+  'escrow',
+  'milestone',
+  'dispute',
+  'disputeEvidence',
+  'disputeAppeal',
+  'featureFlag',
+  'kycVerification',
+  'kycStatusTransition',
+  'payment',
+  'adminAuditLog',
+  'auditLog',
+]);
+
 /**
  * Create a proxy that routes model operations to the primary or a replica.
  * Usage: import prisma from '../config/prismaClient.js'; await prisma.user.findMany(...)
@@ -56,8 +76,9 @@ const routedPrisma = new Proxy(
           get(_, opName) {
             return async (args) => {
               const op = String(opName);
-              const client = READ_OPS.has(op) ? pickReplica() : primary;
-               
+              const isGovernanceRead = READ_OPS.has(op) && GOVERNANCE_MODELS.has(String(modelName));
+              const client = READ_OPS.has(op) && !isGovernanceRead ? pickReplica() : primary;
+
               if (!client[modelName] || !client[modelName][op]) {
                 throw new Error(`Prisma client does not support ${String(modelName)}.${op}`);
               }

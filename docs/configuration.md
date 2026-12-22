@@ -265,7 +265,7 @@ set it.
 | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`         | — **(required)**       | Postgres connection string, pooled. Supports `?connection_limit=`, `?pool_timeout=`. |
 | `DIRECT_URL`           | —                      | Non-pooled connection used by `prisma migrate`. Locally, set it equal to `DATABASE_URL`. |
-| `READ_REPLICA_URLS`    | `''`                   | Comma-separated read-replica connection strings. Reads are load-balanced across them. |
+| `READ_REPLICA_URLS`    | `''`                   | Comma-separated read-replica connection strings. Eligible reads are load-balanced across them. |
 | `ANALYTICS_DB_URL`     | —                      | Separate connection for analytics writes. Falls back to the primary if unset.  |
 | `QUERY_TIMEOUT_MS`     | `30000` (`250` in test)| Per-query statement timeout.                                                  |
 | `SLOW_QUERY_THRESHOLD_MS` | `200` / `500`       | Queries slower than this are logged. Two thresholds exist: the Prisma middleware uses `200`, the performance monitor `500`. |
@@ -276,6 +276,16 @@ set it.
 | `DB_RETRY_BASE_MS`     | `50`                   | Base connection retry backoff.                                                 |
 | `DB_RETRY_MAX_MS`      | `200`                  | Cap on connection retry backoff.                                               |
 | `GC_SAFETY_BUFFER_HOURS` | `24`                 | Grace period before expired rows are eligible for cleanup.                     |
+
+Authorization-state reads (users, tenants, MFA, and refresh tokens) and
+governance-state reads (escrows and milestone approvals, disputes and their
+evidence/appeals, feature-flag and KYC decisions, payments, and audit logs) use
+the primary database rather than replicas. If the primary is unavailable, the
+operation fails with the underlying Prisma error; it does not make a decision
+from potentially stale replica data. Authorization denials remain final and
+must not be retried as database failures. Operators should restore primary
+database health before retrying failed governance operations. Prisma query
+arguments, including record and audit identifiers, are passed through unchanged.
 
 ### Stellar and Soroban
 
